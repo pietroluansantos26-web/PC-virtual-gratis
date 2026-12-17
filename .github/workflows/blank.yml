@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PC VIRTUAL PRO</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  overflow: hidden;
+  background: #0878bd;
+}
+
+#desktop {
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(135deg,#071c48,#087fc0,#62c4df);
+  position: relative;
+  color: white;
+}
+
+#icons {
+  display: grid;
+  grid-template-columns: 85px;
+  gap: 15px;
+  padding: 15px;
+}
+
+.icon {
+  background: transparent;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: center;
+}
+
+.icon span {
+  display: block;
+  font-size: 35px;
+  margin-bottom: 5px;
+}
+
+#taskbar {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 55px;
+  background: rgba(20,30,50,.85);
+  backdrop-filter: blur(15px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.taskbutton {
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 25px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.taskbutton:hover {
+  background: #ffffff33;
+}
+
+#clock {
+  position: absolute;
+  right: 15px;
+  font-size: 13px;
+}
+
+#start {
+  display: none;
+  position: absolute;
+  bottom: 65px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(400px,95%);
+  padding: 20px;
+  background: #18263beF;
+  border-radius: 15px;
+  box-shadow: 0 0 30px #0008;
+}
+
+#start.show {
+  display: block;
+}
+
+#start h2 {
+  margin-bottom: 15px;
+}
+
+#start button {
+  padding: 12px;
+  margin: 4px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.window {
+  position: absolute;
+  top: 12%;
+  left: 15%;
+  width: min(600px,90vw);
+  height: 420px;
+  max-height: 75vh;
+  background: #f5f7fa;
+  color: #172033;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px #0008;
+  display: flex;
+  flex-direction: column;
+}
+
+.titlebar {
+  background: #dce5f1;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  cursor: move;
+  user-select: none;
+}
+
+.titlebar button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  margin-left: 8px;
+}
+
+.content {
+  padding: 15px;
+  overflow: auto;
+  flex: 1;
+}
+
+.content button {
+  padding: 9px 13px;
+  margin: 5px;
+  border: 1px solid #ccd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.content input,
+.content textarea {
+  padding: 10px;
+  border: 1px solid #ccd5e1;
+  border-radius: 6px;
+  width: 100%;
+  margin: 5px 0;
+}
+
+.content textarea {
+  height: 220px;
+}
+
+.file {
+  padding: 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #ddd;
+}
+
+.file:hover {
+  background: #e5edf7;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media(max-width:600px) {
+  .window {
+    left: 3%;
+    width: 94%;
+    height: 70vh;
+  }
+
+  #clock {
+    font-size: 10px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="desktop">
+
+<div id="icons">
+<button class="icon" onclick="openApp('files')">
+<span>📁</span>Arquivos
+</button>
+
+<button class="icon" onclick="openApp('notes')">
+<span>📝</span>Bloco de Notas
+</button>
+
+<button class="icon" onclick="openApp('calc')">
+<span>🧮</span>Calculadora
+</button>
+
+<button class="icon" onclick="openApp('browser')">
+<span>🌐</span>Internet
+</button>
+
+<button class="icon" onclick="openApp('settings')">
+<span>⚙️</span>Configurações
+</button>
+
+<button class="icon" onclick="openApp('about')">
+<span>💻</span>Meu Computador
+</button>
+</div>
+
+<div id="start">
+<h2>PC VIRTUAL PRO</h2>
+<button onclick="openApp('files')">📁 Arquivos</button>
+<button onclick="openApp('notes')">📝 Notas</button>
+<button onclick="openApp('calc')">🧮 Calculadora</button>
+<button onclick="openApp('browser')">🌐 Internet</button>
+<button onclick="openApp('settings')">⚙️ Configurações</button>
+<button onclick="openApp('about')">💻 Sistema</button>
+</div>
+
+<div id="taskbar">
+<button class="taskbutton" onclick="toggleStart()">⊞</button>
+<button class="taskbutton" onclick="openApp('files')">📁</button>
+<button class="taskbutton" onclick="openApp('browser')">🌐</button>
+<button class="taskbutton" onclick="openApp('notes')">📝</button>
+<button class="taskbutton" onclick="openApp('calc')">🧮</button>
+<div id="clock"></div>
+</div>
+
+</div>
+
+<script>
+
+let zIndex = 10;
+
+function toggleStart() {
+  document.getElementById("start").classList.toggle("show");
+}
+
+function openApp(app) {
+
+  document.getElementById("start").classList.remove("show");
+
+  const old = document.querySelector('[data-app="'+app+'"]');
+
+  if(old) {
+    old.classList.remove("hidden");
+    old.style.zIndex = ++zIndex;
+    return;
+  }
+
+  const win = document.createElement("div");
+  win.className = "window";
+  win.dataset.app = app;
+  win.style.zIndex = ++zIndex;
+
+  let titles = {
+    files:"📁 Explorador de Arquivos",
+    notes:"📝 Bloco de Notas",
+    calc:"🧮 Calculadora",
+    browser:"🌐 Navegador",
+    settings:"⚙️ Configurações",
+    about:"💻 Meu Computador"
+  };
+
+  win.innerHTML = `
+    <div class="titlebar">
+      <strong>${titles[app]}</strong>
+      <div>
+        <button onclick="minimize(this)">−</button>
+        <button onclick="maximize(this)">□</button>
+        <button onclick="closeWindow(this)">×</button>
+      </div>
+    </div>
+    <div class="content">${getContent(app)}</div>
+  `;
+
+  document.getElementById("desktop").appendChild(win);
+
+  makeDraggable(win);
+
+  if(app === "notes") loadNotes();
+  if(app === "files") showFiles(win);
+  if(app === "calc") setupCalc(win);
+}
+
+function getContent(app) {
+
+  if(app === "files") {
+    return `
+      <h2>Explorador de Arquivos</h2>
+      <button onclick="newFile()">Novo arquivo</button>
+      <button onclick="newFolder()">Nova pasta</button>
+      <button onclick="uploadFile()">Enviar arquivo</button>
+      <div id="fileList"></div>
+    `;
+  }
+
+  if(app === "notes") {
+    return `
+      <h2>Bloco de Notas</h2>
+      <textarea id="notesArea"
+      placeholder="Digite seu texto aqui..."></textarea>
+      <button onclick="saveNotes()">Salvar</button>
+    `;
+  }
+
+  if(app === "calc") {
+    return `
+      <h2>Calculadora</h2>
+      <input id="calcDisplay" readonly value="0">
+      <div id="calcButtons">
+      ${["7","8","9","/","4","5","6","*","1","2","3","-","0",".","C","+","="]
+      .map(x=>`<button data-key="${x}">${x}</button>`).join("")}
+      </div>
+    `;
+  }
+
+  if(app === "browser") {
+    return `
+      <h2>Navegador de Internet</h2>
+      <form onsubmit="goInternet(event)">
+      <input id="url" placeholder="Digite um site ou pesquisa">
+      <button>Acessar</button>
+      </form>
+      <p>Pesquise na internet ou abra um endereço.</p>
+    `;
+  }
+
+  if(app === "settings") {
+    return `
+      <h2>Configurações</h2>
+      <p>Papel de parede:</p>
+      <button onclick="changeWall('blue')">Azul</button>
+      <button onclick="changeWall('purple')">Roxo</button>
+      <button onclick="changeWall('dark')">Escuro</button>
+      <p>Nome do computador:</p>
+      <input id="pcName" placeholder="Nome do computador">
+      <button onclick="saveName()">Salvar nome</button>
+    `;
+  }
+
+  return `
+    <h2>PC VIRTUAL PRO</h2>
+    <p>Sistema operacional virtual.</p>
+    <p>Versão 1.0</p>
+    <p>Executando diretamente no navegador.</p>
+  `;
+}
+
+function closeWindow(btn) {
+  btn.closest(".window").remove();
+}
+
+function minimize(btn) {
+  btn.closest(".window").classList.add("hidden");
+}
+
+function maximize(btn) {
+  const w = btn.closest(".window");
+  w.classList.toggle("maximized");
+
+  if(w.classList.contains("maximized")) {
+    w.dataset.old = JSON.stringify({
+      top:w.style.top,
+      left:w.style.left,
+      width:w.style.width,
+      height:w.style.height
+    });
+
+    Object.assign(w.style,{
+      top:"0",
+      left:"0",
+      width:"100%",
+      height:"calc(100% - 55px)",
+      maxHeight:"none"
+    });
+  } else {
+    const old = JSON.parse(w.dataset.old || "{}");
+    Object.assign(w.style,old);
+  }
+}
+
+function makeDraggable(win) {
+  const bar = win.querySelector(".titlebar");
+
+  let x=0,y=0,left=0,top=0;
+
+  bar.addEventListener("pointerdown",e=>{
+    if(e.target.tagName==="BUTTON") return;
+    if(win.classList.contains("maximized")) return;
+
+    bar.setPointerCapture(e.pointerId);
+
+    x=e.clientX;
+    y=e.clientY;
+    left=win.offsetLeft;
+    top=win.offsetTop;
+
+    bar.onpointermove=ev=>{
+      win.style.left=left+ev.clientX-x+"px";
+      win.style.top=top+ev.clientY-y+"px";
+    };
+
+    bar.onpointerup=()=>{
+      bar.onpointermove=null;
+    };
+  });
+}
+
+// BLOCO DE NOTAS
+
+function saveNotes() {
+  const text=document.getElementById("notesArea");
+  if(text) localStorage.setItem("pc_notes",text.value);
+}
+
+function loadNotes() {
+  const area=document.getElementById("notesArea");
+  area.value=localStorage.getItem("pc_notes") || "";
+}
+
+// CALCULADORA
+
+function setupCalc(win) {
+  const display=win.querySelector("#calcDisplay");
+  let expression="";
+
+  win.querySelectorAll("[data-key]").forEach(button=>{
+    button.onclick=()=>{
+      const key=button.dataset.key;
+
+      if(key==="C") expression="";
+      else if(key==="=") {
+        try {
+          if(!/^[0-9+*/.() -]+$/.test(expression)) throw Error();
+          expression=String(Function('"use strict";return ('+expression+')')());
+        } catch {
+          expression="Erro";
+        }
+      }
+      else expression+=key;
+
+      display.value=expression || "0";
+    };
+  });
+}
+
+// ARQUIVOS
+
+let files=JSON.parse(localStorage.getItem("pc_files") || "[]");
+
+function showFiles(win) {
+  const list=win.querySelector("#fileList");
+
+  list.innerHTML="";
+
+  files.forEach((file,index)=>{
+    const item=document.createElement("div");
+    item.className="file";
+    item.textContent=(file.folder?"📁 ":"📄 ")+file.name;
+
+    item.onclick=()=>{
+      if(file.folder) return;
+      const text=prompt("Conteúdo do arquivo:",file.content||"");
+      if(text!==null) {
+        file.content=text;
+        saveFiles();
+      }
+    };
+
+    item.oncontextmenu=e=>{
+      e.preventDefault();
+      if(confirm("Excluir arquivo?")) {
+        files.splice(index,1);
+        saveFiles();
+        showFiles(win);
+      }
+    };
+
+    list.appendChild(item);
+  });
+}
+
+function saveFiles() {
+  localStorage.setItem("pc_files",JSON.stringify(files));
+}
+
+function newFile() {
+  const name=prompt("Nome do arquivo:");
+
+  if(name) {
+    files.push({name,content:"",folder:false});
+    saveFiles();
+    refreshFiles();
+  }
+}
+
+function newFolder() {
+  const name=prompt("Nome da pasta:");
+
+  if(name) {
+    files.push({name,folder:true});
+    saveFiles();
+    refreshFiles();
+  }
+}
+
+function refreshFiles() {
+  const win=document.querySelector('[data-app="files"]');
+  if(win) showFiles(win);
+}
+
+function uploadFile() {
+  const input=document.createElement("input");
+  input.type="file";
+
+  input.onchange=()=>{
+    const file=input.files[0];
+    if(!file) return;
+
+    const reader=new FileReader();
+
+    reader.onload=()=>{
+      files.push({
+        name:file.name,
+        content:reader.result,
+        folder:false
+      });
+
+      saveFiles();
+      refreshFiles();
+    };
+
+    reader.readAsText(file);
+  };
+
+  input.click();
+}
+
+// NAVEGADOR
+
+function goInternet(event) {
+  event.preventDefault();
+
+  let address=document.getElementById("url").value.trim();
+
+  if(!address) return;
+
+  if(!address.includes(".")) {
+    address="https://www.google.com/search?q="+encodeURIComponent(address);
+  } else if(!address.startsWith("http")) {
+    address="https://"+address;
+  }
+
+  window.open(address,"_blank","noopener");
+}
+
+// CONFIGURAÇÕES
+
+function changeWall(color) {
+  const walls={
+    blue:"linear-gradient(135deg,#071c48,#087fc0,#62c4df)",
+    purple:"linear-gradient(135deg,#25104b,#8455c7,#d5a6e8)",
+    dark:"linear-gradient(135deg,#080b13,#263449)"
+  };
+
+  document.getElementById("desktop").style.background=walls[color];
+
+  localStorage.setItem("pc_wall",color);
+}
+
+function saveName() {
+  const input=document.getElementById("pcName");
+
+  if(input && input.value) {
+    localStorage.setItem("pc_name",input.value);
+    alert("Nome salvo!");
+  }
+}
+
+// RELÓGIO
+
+function updateClock() {
+  const now=new Date();
+
+  document.getElementById("clock").innerHTML=
+    now.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+
+    "<br>"+
+    now.toLocaleDateString("pt-BR");
+}
+
+setInterval(updateClock,1000);
+updateClock();
+
+const savedWall=localStorage.getItem("pc_wall");
+if(savedWall) changeWall(savedWall);
+
+</script>
+</body>
+</html>
